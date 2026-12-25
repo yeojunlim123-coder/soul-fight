@@ -45,7 +45,7 @@
      <h3 class="text-amber-300 font-bold text-sm mb-3">⚔️ 게임 모드</h3>
      <div class="grid grid-cols-2 gap-2 mb-4"><button id="mode-1p" class="mode-btn rounded-lg border-2 border-blue-400 bg-blue-600 p-2 text-xs font-bold">1인 플레이 (vs AI)</button><button id="mode-2p" class="mode-btn rounded-lg border-2 border-slate-600 bg-slate-800 p-2 text-xs font-bold text-slate-300">2인 로컬 대전</button></div>
      <div id="difficulty-section"><h3 class="text-slate-300 text-xs font-bold mb-2">🤖 AI 난이도</h3><div class="grid grid-cols-3 gap-2"><button data-diff="easy" class="diff-btn rounded-lg bg-slate-800 p-2 text-xs">쉬움</button><button data-diff="normal" class="diff-btn rounded-lg bg-emerald-600 p-2 text-xs">보통</button><button data-diff="hard" class="diff-btn rounded-lg bg-slate-800 p-2 text-xs">어려움</button></div></div>
-     <div class="mt-4 border-t border-slate-700 pt-3 text-[11px] leading-6 text-slate-400"><p><b class="text-cyan-300">이동</b> WASD / 방향키</p><p><b class="text-rose-300">발사</b> Space</p><p><b class="text-purple-300">스킬</b> K 또는 X · <b class="text-amber-300">궁극기</b> L 또는 Q</p><p><b class="text-cyan-300">쉴드</b> Shift</p><p class="text-slate-500">2P: 방향키 이동, Enter 공격, Ctrl 또는 Num0 스킬, . 궁극기, M 쉴드</p></div>
+     <div class="mt-4 border-t border-slate-700 pt-3 text-[11px] leading-6 text-slate-400"><p><b class="text-cyan-300">이동</b> WASD / 방향키</p><p><b class="text-rose-300">발사</b> Space</p><p><b class="text-purple-300">스킬</b> K 또는 X · <b class="text-amber-300">궁극기</b> E</p><p><b class="text-cyan-300">쉴드</b> Shift</p><p class="text-slate-500">2P: 방향키 이동, Enter 공격, Ctrl 또는 Num0 스킬, . 궁극기, M 쉴드</p></div>
     </div>
     <div class="panel">
      <h3 class="text-amber-300 font-bold text-sm mb-3">🛡️ 캐릭터 선택</h3>
@@ -62,7 +62,7 @@
  </section>
  <section id="gameover-overlay" class="overlay hidden"><div class="panel text-center w-full max-w-md"><div class="pixel text-4xl text-rose-500 mb-4">K.O!</div><h2 id="winner-text" class="text-xl font-black text-amber-300 mb-4">승리!</h2><div class="text-lg font-bold mb-5"><span class="text-blue-300">1P <b id="score-p1">0</b></span><span class="mx-5 text-slate-500">VS</span><span class="text-rose-300">2P <b id="score-p2">0</b></span></div><div class="flex justify-center gap-3"><button id="next-round-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold">다음 라운드 ▶</button><button id="reset-match-btn" class="rounded-lg bg-slate-700 px-4 py-2 text-sm">스코어 초기화</button></div></div></section>
 </main>
-<footer id="bottom-controls-bar" class="hidden lg:flex h-8 w-full shrink-0 items-center justify-center text-[11px] text-slate-400">1P: WASD 이동 · Space 발사 · K 스킬 · L 궁극기 · Shift 쉴드　 |　 AI 자동 조준</footer>
+<footer id="bottom-controls-bar" class="hidden lg:flex h-8 w-full shrink-0 items-center justify-center text-[11px] text-slate-400">1P: WASD 이동 · Space 발사 · K 스킬 · E 궁극기 · Shift 쉴드　 |　 AI 자동 조준</footer>
 <script>
 'use strict';
 (() => {
@@ -81,7 +81,7 @@ class Fighter{
  update(dt,enemy){if(this.hp<=0)return;for(const k of ['fireCd','skillCd','ultCd','guardCd','guard','invul','dash','shieldDelay'])this[k]=Math.max(0,this[k]-dt);if(this.shieldDelay===0&&this.shield<this.maxShield)this.shield=Math.min(this.maxShield,this.shield+dt*.35);
  let mx=0,my=0,fire=false,skill=false,ult=false,guard=false;
  if(this.ai){this.aiTimer-=dt;if(this.aiTimer<=0){this.aiTimer=rand(.18,.42);const dx=enemy.x-this.x,dy=enemy.y-this.y,d=Math.hypot(dx,dy)||1;const preferred=state.difficulty==='easy'?245:state.difficulty==='hard'?165:205;const approach=d>preferred+25?1:d<preferred-35?-.65:0;this.aiX=dx/d*approach+rand(-.35,.35);this.aiY=dy/d*approach+rand(-.35,.35)}mx=this.aiX;my=this.aiY;fire=true;skill=this.skillCd<=0&&distance(this,enemy)<220;ult=this.ultCd<=0&&distance(this,enemy)<270;guard=this.guardCd<=0&&distance(this,enemy)<125&&Math.random()<.04}
- else if(this.id===1){mx=(keys.KeyD?1:0)-(keys.KeyA?1:0);my=(keys.KeyS?1:0)-(keys.KeyW?1:0);if(state.mode==='1P'){mx+=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);my+=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)}if(touch.active){mx=touch.x;my=touch.y}fire=keys.Space||touch.fire;skill=keys.KeyK||keys.KeyX||touch.skill;ult=keys.KeyL||keys.KeyQ||touch.ult;guard=keys.ShiftLeft||keys.ShiftRight||touch.shield}
+ else if(this.id===1){mx=(keys.KeyD?1:0)-(keys.KeyA?1:0);my=(keys.KeyS?1:0)-(keys.KeyW?1:0);if(state.mode==='1P'){mx+=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);my+=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)}if(touch.active){mx=touch.x;my=touch.y}fire=keys.Space||touch.fire;skill=keys.KeyK||keys.KeyX||touch.skill;ult=keys.KeyE||touch.ult;guard=keys.ShiftLeft||keys.ShiftRight||touch.shield}
  else{mx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);my=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);fire=keys.Enter||keys.Slash;skill=keys.Numpad0||keys.ControlRight;ult=keys.Period;guard=keys.KeyM}
  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}if(enemy&&enemy.hp>0)this.facing=Math.atan2(enemy.y-this.y,enemy.x-this.x);
  if(guard&&this.guardCd<=0){this.guard=1.8;this.guardCd=4;beep(700)}
