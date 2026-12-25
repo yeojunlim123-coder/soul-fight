@@ -71,7 +71,7 @@ function buildStage(){
  state.time=0;state.stageTime=Math.max(15,22-Math.min(5,state.stage*.35));state.transition=0;
  $('level-indicator').textContent='STAGE '+state.stage;
 }
-function startGame(){state.stage=1;state.hits=0;state.hitCooldown=0;state.screen='play';buildStage();$('menu-overlay').classList.add('hidden');$('gameover-overlay').classList.add('hidden');$('home-btn').classList.remove('hidden');updateTouchUI();state.last=0;if(!state.raf)state.raf=requestAnimationFrame(loop)}
+function startGame(){state.stage=1;state.hits=0;state.totalTime=0;state.hitCooldown=0;state.screen='play';buildStage();$('menu-overlay').classList.add('hidden');$('gameover-overlay').classList.add('hidden');$('home-btn').classList.remove('hidden');updateTouchUI();state.last=0;if(!state.raf)state.raf=requestAnimationFrame(loop)}
 function endGame(){if(state.screen!=='play')return;state.screen='over';$('result-title').textContent='생존 종료';$('result-detail').textContent='STAGE '+state.stage+' · 생존 시간 '+Math.floor(state.totalTime||0)+'초';$('gameover-overlay').classList.remove('hidden');$('mobile-controls').classList.add('hidden');$('home-btn').classList.add('hidden');beep(110,.35)}
 function clearStage(){state.stage++;buildStage();burst(player.x,player.y,'#fbbf24',28);beep(880,.16)}
 function collidesObstacle(x,y,r){return obstacles.some(o=>{const nx=clamp(x,o.x,o.x+o.w),ny=clamp(y,o.y,o.y+o.h);return Math.hypot(x-nx,y-ny)<r})}
