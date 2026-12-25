@@ -1,0 +1,1059 @@
+index.html
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SOUL DUEL - 와이드 픽셀 아레나 1:1 대전</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            background-color: #090b10;
+            color: #f8fafc;
+            font-family: 'Noto Sans KR', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100dvh;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            box-shadow: 0 0 36px rgba(0, 0, 0, 0.95), 0 0 14px rgba(59, 130, 246, 0.22);
+            border: 2px solid #334155;
+            border-radius: 10px;
+            background-color: #1a1c29;
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            touch-action: none;
+        }
+        .retro-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 3px 0 #1e293b;
+        }
+        .retro-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1e293b;
+        }
+        .retro-btn-blue {
+            box-shadow: 0 3px 0 #1d4ed8;
+        }
+        .retro-btn-blue:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1d4ed8;
+        }
+        .retro-btn-amber {
+            box-shadow: 0 4px 0 #b45309;
+        }
+        .retro-btn-amber:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b45309;
+        }
+        .touch-zone {
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .action-btn-active {
+            transform: scale(0.92);
+            filter: brightness(1.22);
+        }
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between w-screen h-[100dvh] bg-slate-950 p-1 sm:p-2">
+
+    <!-- 상단 슬림 컨트롤 바 -->
+    <div class="w-full flex justify-between items-center py-0.5 px-2 shrink-0 z-30">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span class="pixel-font text-amber-400 text-[11px] sm:text-base tracking-wider drop-shadow">SOUL DUEL</span>
+            <span id="round-indicator" class="hidden bg-slate-800 border border-slate-600 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold text-amber-300">
+                ROUND 1
+            </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="touch-toggle-btn" type="button" class="retro-btn bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] sm:text-xs font-bold px-2 py-1 rounded-lg border border-slate-600 flex items-center gap-1">
+                <span>🕹️</span> <span id="touch-toggle-text">터치: AUTO</span>
+            </button>
+            <button id="home-btn" type="button" class="hidden retro-btn bg-slate-700 hover:bg-slate-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 rounded-lg border border-slate-500">
+                메뉴
+            </button>
+            <button id="mute-btn" type="button" class="retro-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold px-2 py-1 rounded-lg border border-slate-600 flex items-center gap-1">
+                <span id="mute-icon">🔊</span> <span id="mute-text" class="hidden md:inline">효과음 ON</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 메인 와이드 게임 컨테이너 (핸드폰 가로 비율 최적화) -->
+    <div id="arena-wrapper" class="relative w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-hidden">
+        
+        <!-- 1280x600 와이드 캔버스 -->
+        <canvas id="gameCanvas" width="1280" height="600"></canvas>
+
+        <!-- 세로 모드 안내 배지 -->
+        <div id="portrait-hint" class="hidden portrait:flex sm:hidden mt-1 bg-slate-900/90 border border-amber-500/40 text-amber-300 text-[10px] px-2.5 py-0.5 rounded-full pointer-events-none z-10 whitespace-nowrap">
+            📱 핸드폰을 가로로 돌리면 전체 화면으로 크게 플레이됩니다
+        </div>
+
+        <!-- 모바일 가상 컨트롤러 오버레이 -->
+        <div id="mobile-controls" class="hidden absolute inset-0 pointer-events-none z-10 select-none">
+            <!-- 좌측 하단 플로팅 조이스틱 -->
+            <div id="joystick-zone" class="touch-zone pointer-events-auto absolute bottom-2 left-2 sm:bottom-4 sm:left-4 w-44 h-44 sm:w-48 sm:h-48 rounded-3xl bg-cyan-500/10 border-2 border-dashed border-cyan-300/35 flex items-center justify-center">
+                <div id="joystick-base" class="relative w-26 h-26 sm:w-28 sm:h-28 rounded-full bg-slate-900/45 border-2 border-cyan-300/60 backdrop-blur-[2px] flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.25)] transition-transform duration-75">
+                    <span class="absolute top-1 text-[9px] text-cyan-200/70 pointer-events-none">▲</span>
+                    <span class="absolute bottom-1 text-[9px] text-cyan-200/70 pointer-events-none">▼</span>
+                    <span class="absolute left-1.5 text-[9px] text-cyan-200/70 pointer-events-none">◀</span>
+                    <span class="absolute right-1.5 text-[9px] text-cyan-200/70 pointer-events-none">▶</span>
+                    <div id="joystick-knob" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-cyan-300/85 to-blue-600/85 border-2 border-white/85 shadow-lg pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- 우측 하단 액션 버튼 -->
+            <div class="pointer-events-none absolute bottom-3 right-3 sm:bottom-5 sm:right-5 flex flex-col items-end gap-2">
+                <div class="pointer-events-none flex items-center gap-2 pr-1">
+                    <button id="btn-mobile-shield" type="button" class="touch-zone pointer-events-auto relative w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-900/85 border-2 border-cyan-400/90 shadow-[0_0_14px_rgba(34,211,238,0.45)] flex flex-col items-center justify-center overflow-hidden">
+                        <div id="mobile-shield-cd-fill" class="absolute bottom-0 left-0 right-0 bg-cyan-500/45 transition-all duration-75" style="height: 100%;"></div>
+                        <span class="relative z-10 text-base leading-none">🛡️</span>
+                        <span id="mobile-shield-label" class="relative z-10 text-[9px] font-black text-cyan-200 mt-0.5">쉴드</span>
+                    </button>
+
+                    <button id="btn-mobile-ult" type="button" class="touch-zone pointer-events-auto relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-900/85 border-2 border-amber-400/90 shadow-[0_0_16px_rgba(251,191,36,0.5)] flex flex-col items-center justify-center overflow-hidden">
+                        <div id="mobile-ult-cd-fill" class="absolute bottom-0 left-0 right-0 bg-amber-500/45 transition-all duration-75" style="height: 100%;"></div>
+                        <span id="mobile-ult-icon" class="relative z-10 text-lg leading-none">⚔️</span>
+                        <span id="mobile-ult-label" class="relative z-10 text-[9px] font-black text-amber-200 mt-0.5">성검참격</span>
+                    </button>
+                </div>
+
+                <div class="pointer-events-none flex items-end gap-2.5">
+                    <button id="btn-mobile-skill" type="button" class="touch-zone pointer-events-auto relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-900/85 border-2 border-purple-400/85 shadow-[0_0_14px_rgba(168,85,247,0.45)] flex flex-col items-center justify-center overflow-hidden mb-1">
+                        <div id="mobile-skill-cd-fill" class="absolute bottom-0 left-0 right-0 bg-purple-600/45 transition-all duration-75" style="height: 100%;"></div>
+                        <span id="mobile-skill-icon" class="relative z-10 text-lg leading-none">🗡️</span>
+                        <span id="mobile-skill-label" class="relative z-10 text-[9px] font-black text-purple-200 mt-0.5">거대참격</span>
+                    </button>
+
+                    <button id="btn-mobile-fire" type="button" class="touch-zone pointer-events-auto relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-b from-rose-500/85 to-red-700/90 border-2 border-amber-300/90 shadow-[0_0_18px_rgba(244,63,94,0.55)] flex flex-col items-center justify-center">
+                        <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="7"/>
+                            <line x1="12" y1="2" x2="12" y2="6"/>
+                            <line x1="12" y1="18" x2="12" y2="22"/>
+                            <line x1="2" y1="12" x2="6" y2="12"/>
+                            <line x1="18" y1="12" x2="22" y2="12"/>
+                            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                        </svg>
+                        <span class="text-[10px] font-black text-amber-200 tracking-tight mt-0.5">공격</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. 메인 타이틀 & 설정 오버레이 -->
+        <div id="menu-overlay" class="absolute inset-0 bg-slate-950/92 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-2.5 sm:p-4 z-20 border-2 border-slate-700 overflow-y-auto">
+            <div class="text-center mb-2 sm:mb-3">
+                <div class="inline-block bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[9px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">
+                    WIDE PIXEL DUNGEON ARENA (NO-MOUSE AUTO AIM)
+                </div>
+                <h1 class="pixel-font text-xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-b from-amber-300 via-orange-400 to-red-500 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)]">
+                    SOUL DUEL
+                </h1>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 w-full max-w-4xl mb-3">
+                <!-- 왼쪽: 모드 & 조작법 -->
+                <div class="bg-slate-900/90 border border-slate-700 p-2.5 sm:p-3.5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-amber-400 font-bold text-xs mb-1.5 flex items-center gap-1">
+                            <span>⚔️</span> 게임 모드 선택
+                        </h3>
+                        <div class="grid grid-cols-2 gap-2 mb-2.5">
+                            <button id="mode-1p" type="button" class="mode-btn bg-blue-600 text-white font-bold py-1.5 px-2 rounded-lg text-xs border-2 border-blue-400">
+                                1인 플레이 (vs AI)
+                            </button>
+                            <button id="mode-2p" type="button" class="mode-btn bg-slate-800 text-slate-300 hover:bg-slate-700 font-bold py-1.5 px-2 rounded-lg text-xs border-2 border-slate-600">
+                                2인 로컬 대전
+                            </button>
+                        </div>
+
+                        <div id="difficulty-section">
+                            <h3 class="text-slate-300 font-bold text-[11px] mb-1">🤖 AI 봇 난이도</h3>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" data-diff="easy" class="diff-btn bg-slate-800 text-slate-300 py-1 rounded-lg text-xs font-bold border border-slate-600">쉬움</button>
+                                <button type="button" data-diff="normal" class="diff-btn bg-emerald-600 text-white py-1 rounded-lg text-xs font-bold border border-emerald-400">보통</button>
+                                <button type="button" data-diff="hard" class="diff-btn bg-slate-800 text-slate-300 py-1 rounded-lg text-xs font-bold border border-slate-600">어려움</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 pt-2 border-t border-slate-800 text-[10px] sm:text-xs text-slate-400 space-y-0.5">
+                        <div id="controls-info-1p" class="space-y-0.5">
+                            <p><strong class="text-cyan-400">[터치]</strong> 좌측 조이스틱 | 우측 <b>공격 / 스킬 / 궁극기 / 쉴드</b></p>
+                            <p><strong class="text-blue-400">[키보드 전용·자동조준]</strong> WASD/방향키 이동 | <b class="text-white">J/Z</b> 사격 | <b class="text-purple-300">K/Space</b> 스킬 | <b class="text-amber-300">L/Q</b> 궁극기 | <b class="text-cyan-300">E/U</b> 쉴드</p>
+                        </div>
+                        <div id="controls-info-2p" class="hidden space-y-0.5">
+                            <p><strong class="text-blue-400">[1P]</strong> WASD 이동 | <b>F</b> 사격 | <b>G</b> 스킬 | <b class="text-amber-300">R</b> 궁극기 | <b class="text-cyan-300">C</b> 쉴드</p>
+                            <p><strong class="text-rose-400">[2P]</strong> 방향키 이동 | <b>Enter /</b> 사격 | <b>Shift</b> 스킬 | <b class="text-amber-300">.</b> 궁극기 | <b class="text-cyan-300">M</b> 쉴드</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 캐릭터 선택 -->
+                <div class="bg-slate-900/90 border border-slate-700 p-2.5 sm:p-3.5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-amber-400 font-bold text-xs mb-1.5 flex items-center gap-1">
+                            <span>🛡️</span> 캐릭터 선택 (1P 기준)
+                        </h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <!-- 기사 -->
+                            <div id="char-knight" class="char-card cursor-pointer bg-blue-950/60 border-2 border-blue-400 rounded-xl p-1.5 sm:p-2 flex flex-col items-center text-center transition">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 bg-blue-500/20 rounded-lg flex items-center justify-center mb-1 border border-blue-400/40">
+                                    <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                                        <rect x="4" y="2" width="8" height="2" fill="#94a3b8"/>
+                                        <rect x="3" y="4" width="10" height="6" fill="#cbd5e1"/>
+                                        <rect x="4" y="6" width="8" height="2" fill="#0f172a"/>
+                                        <rect x="5" y="6" width="2" height="2" fill="#38bdf8"/>
+                                        <rect x="9" y="6" width="2" height="2" fill="#38bdf8"/>
+                                        <rect x="3" y="10" width="10" height="4" fill="#2563eb"/>
+                                        <rect x="6" y="1" width="4" height="1" fill="#ef4444"/>
+                                    </svg>
+                                </div>
+                                <div class="font-bold text-blue-300 text-[11px] sm:text-xs">기사</div>
+                                <div class="text-[9px] text-slate-300">HP 7 | 방어 6</div>
+                                <div class="text-[9px] text-amber-300 font-semibold">스킬: 거대참격(1.6s)</div>
+                                <div class="text-[9px] text-yellow-200 font-semibold">궁: 성검 대참격</div>
+                            </div>
+
+                            <!-- 도적 -->
+                            <div id="char-rogue" class="char-card cursor-pointer bg-slate-800/70 border-2 border-slate-600 hover:border-rose-400/70 rounded-xl p-1.5 sm:p-2 flex flex-col items-center text-center transition">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 bg-rose-500/20 rounded-lg flex items-center justify-center mb-1 border border-rose-400/40">
+                                    <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                                        <rect x="4" y="2" width="8" height="3" fill="#dc2626"/>
+                                        <rect x="3" y="4" width="10" height="5" fill="#991b1b"/>
+                                        <rect x="5" y="6" width="6" height="3" fill="#fde047"/>
+                                        <rect x="5" y="7" width="2" height="1" fill="#0f172a"/>
+                                        <rect x="9" y="7" width="2" height="1" fill="#0f172a"/>
+                                        <rect x="3" y="9" width="10" height="5" fill="#1e293b"/>
+                                        <rect x="4" y="9" width="8" height="2" fill="#ef4444"/>
+                                    </svg>
+                                </div>
+                                <div class="font-bold text-rose-300 text-[11px] sm:text-xs">도적</div>
+                                <div class="text-[9px] text-slate-300">HP 5 | 방어 4</div>
+                                <div class="text-[9px] text-amber-300 font-semibold">스킬: 구르기(3.2s)</div>
+                                <div class="text-[9px] text-yellow-200 font-semibold">궁: 발키리 돌진</div>
+                            </div>
+
+                            <!-- 총잡이 -->
+                            <div id="char-gunslinger" class="char-card cursor-pointer bg-slate-800/70 border-2 border-slate-600 hover:border-amber-400/70 rounded-xl p-1.5 sm:p-2 flex flex-col items-center text-center transition">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 bg-amber-500/20 rounded-lg flex items-center justify-center mb-1 border border-amber-400/40">
+                                    <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                                        <rect x="3" y="2" width="10" height="2" fill="#b45309"/>
+                                        <rect x="5" y="1" width="6" height="1" fill="#d97706"/>
+                                        <rect x="4" y="4" width="8" height="4" fill="#fde68a"/>
+                                        <rect x="5" y="5" width="2" height="1" fill="#0f172a"/>
+                                        <rect x="9" y="5" width="2" height="1" fill="#0f172a"/>
+                                        <rect x="4" y="8" width="8" height="1" fill="#ef4444"/>
+                                        <rect x="3" y="9" width="10" height="5" fill="#1d4ed8"/>
+                                        <rect x="6" y="9" width="4" height="5" fill="#f8fafc"/>
+                                    </svg>
+                                </div>
+                                <div class="font-bold text-amber-300 text-[11px] sm:text-xs">총잡이</div>
+                                <div class="text-[9px] text-slate-300">HP 6 | 방어 5</div>
+                                <div class="text-[9px] text-amber-300 font-semibold">스킬: 퀵스텝(4.5s)</div>
+                                <div class="text-[9px] text-yellow-200 font-semibold">궁: 콜트난사</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="char-desc-note" class="text-[10px] text-cyan-300 mt-1.5 text-center font-semibold">
+                        기사: 이동 방향으로 거대 참격(밀쳐내기) & 궁극기 성검 대참격(초강력 광역 넉백)!
+                    </p>
+                </div>
+            </div>
+
+            <button id="start-btn" type="button" class="retro-btn-amber bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm sm:text-base px-8 py-2.5 rounded-xl tracking-wide cursor-pointer">
+                ▶ 아레나 입장하기 (Enter)
+            </button>
+        </div>
+
+        <!-- 2. 라운드 종료 / 승패 판정 오버레이 -->
+        <div id="gameover-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 z-20">
+            <div class="pixel-font text-red-500 text-3xl sm:text-5xl mb-2 animate-bounce drop-shadow-[0_4px_0_#000]">
+                K.O!
+            </div>
+            <h2 id="winner-text" class="text-lg sm:text-2xl font-black text-amber-300 mb-2">
+                1P 기사 승리!
+            </h2>
+            <div id="score-board-display" class="bg-slate-900 border border-slate-700 px-5 py-2 rounded-xl mb-4 flex items-center gap-6 text-base font-black">
+                <span class="text-blue-400">1P: <span id="score-p1" class="text-xl text-white">0</span></span>
+                <span class="text-slate-500">VS</span>
+                <span class="text-rose-400">2P: <span id="score-p2" class="text-xl text-white">0</span></span>
+            </div>
+            <div class="flex gap-3">
+                <button id="next-round-btn" type="button" class="retro-btn-blue bg-blue-600 hover:bg-blue-500 text-white font-bold px-5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                    다음 라운드 (Enter) ▶
+                </button>
+                <button id="reset-match-btn" type="button" class="retro-btn bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                    스코어 초기화
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 키보드 전용 조작 가이드 (데스크톱 대형 화면 전용) -->
+    <div id="bottom-controls-bar" class="hidden lg:flex w-full mt-1 bg-slate-900/90 border border-slate-800 rounded-lg px-4 py-1 justify-between items-center text-xs text-slate-300 gap-2 shrink-0">
+        <div id="hud-guide-p1" class="flex items-center gap-2">
+            <span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded">1P (자동조준)</span>
+            <span>이동: <b>WASD / 방향키</b> | 사격: <b>J / Z</b> | 스킬: <b class="text-purple-300">K / Space</b> | 궁극기: <b class="text-amber-300">L / Q</b> | 쉴드: <b class="text-cyan-300">E / U</b></span>
+        </div>
+        <div id="hud-guide-p2" class="flex items-center gap-2">
+            <span class="bg-rose-600 text-white font-bold px-2 py-0.5 rounded">AI</span>
+            <span>난이도: <b>NORMAL</b></span>
+        </div>
+    </div>
+
+<script>
+// --- 1. 레트로 8비트 웹 오디오 사운드 엔진 ---
+class RetroSound {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        } catch (e) {}
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+    }
+
+    playTone(freqStart, freqEnd, duration, type = 'square', vol = 0.12) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        } catch (e) {}
+    }
+
+    shootLaser() { this.playTone(760, 220, 0.09, 'square', 0.09); }
+    shootDagger() { this.playTone(1100, 420, 0.07, 'triangle', 0.1); }
+    shootRevolver() { this.playTone(640, 160, 0.08, 'sawtooth', 0.11); }
+    ultBulletStorm() { this.playTone(880, 210, 0.06, 'square', 0.11); }
+
+    skillGiantSlash() {
+        this.playTone(460, 120, 0.18, 'sawtooth', 0.16);
+        setTimeout(() => this.playTone(720, 240, 0.14, 'triangle', 0.13), 40);
+    }
+
+    ultSacredSlash() {
+        this.playTone(280, 920, 0.14, 'sawtooth', 0.18);
+        setTimeout(() => this.playTone(640, 110, 0.28, 'square', 0.18), 70);
+        setTimeout(() => this.playTone(880, 180, 0.22, 'triangle', 0.15), 140);
+    }
+
+    skillRogue() { this.playTone(220, 480, 0.14, 'sine', 0.14); }
+    ultValkyrie() {
+        this.playTone(330, 880, 0.16, 'sawtooth', 0.14);
+        setTimeout(() => this.playTone(550, 1180, 0.22, 'square', 0.12), 70);
+    }
+    ultSlash() { this.playTone(720, 260, 0.08, 'triangle', 0.14); }
+    shieldActivate() { this.playTone(420, 840, 0.14, 'sine', 0.14); }
+    shieldBlock() { this.playTone(880, 1240, 0.07, 'triangle', 0.13); }
+    hitShield() { this.playTone(520, 320, 0.08, 'sine', 0.13); }
+    hitBody() { this.playTone(180, 70, 0.12, 'sawtooth', 0.18); }
+    crateBreak() { this.playTone(150, 60, 0.14, 'square', 0.15); }
+    pickup() { this.playTone(520, 980, 0.14, 'sine', 0.14); }
+    ko() { this.playTone(300, 90, 0.45, 'sawtooth', 0.22); }
+}
+
+const sfx = new RetroSound();
+
+// --- 2. 와이드 모바일 가로 비율(1280x600) 게임 설정 ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const ARENA = {
+    width: 1280,
+    height: 600,
+    wallThickness: 40
+};
+
+const GAME_STATE = {
+    screen: 'MENU',
+    mode: '1P',
+    difficulty: 'normal',
+    p1Char: 'knight',
+    p2Char: 'rogue',
+    round: 1,
+    scores: { p1: 0, p2: 0 },
+    shakeTimer: 0,
+    shakeIntensity: 0,
+    pickupSpawnTimer: 6
+};
+
+const keys = {};
+
+const touchInput = {
+    joyId: null,
+    joyX: 0,
+    joyY: 0,
+    fireDown: false,
+    skillTrigger: false,
+    ultTrigger: false,
+    shieldTrigger: false
+};
+
+let players = [];
+let bullets = [];
+let crates = [];
+let pickups = [];
+let particles = [];
+let floatingTexts = [];
+let slashEffects = [];
+
+function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+}
+
+function dist(x1, y1, x2, y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+}
+
+function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+function addScreenShake(intensity, duration) {
+    GAME_STATE.shakeIntensity = Math.max(GAME_STATE.shakeIntensity, intensity);
+    GAME_STATE.shakeTimer = Math.max(GAME_STATE.shakeTimer, duration);
+}
+
+function spawnFloatingText(x, y, text, color = '#ffffff', size = 15) {
+    floatingTexts.push({
+        x, y,
+        vy: -48,
+        text,
+        color,
+        size,
+        life: 0.85,
+        maxLife: 0.85
+    });
+}
+
+function spawnParticles(x, y, color, count = 8, speed = 135) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 0.25 + Math.random() * 0.25,
+            maxLife: 0.5
+        });
+    }
+}
+
+// --- 3. 캐릭터(Player) 클래스 ---
+class Player {
+    constructor(id, x, y, charType, isAI = false) {
+        this.id = id;
+        this.x = x;
+        this.y = y;
+        this.radius = 18;
+        this.charType = charType;
+        this.isAI = isAI;
+
+        if (charType === 'knight') {
+            this.name = '기사';
+            this.maxHp = 7;
+            this.maxShield = 6;
+            this.maxEnergy = 180;
+            this.speed = 235;
+            this.fireRate = 0.16;
+            this.skillCooldownMax = 1.6; // 도적(3.2초)의 정확히 절반
+            this.skillDurationMax = 0.24;
+        } else if (charType === 'rogue') {
+            this.name = '도적';
+            this.maxHp = 5;
+            this.maxShield = 4;
+            this.maxEnergy = 160;
+            this.speed = 285;
+            this.fireRate = 0.24;
+            this.skillCooldownMax = 3.2;
+            this.skillDurationMax = 0.26;
+        } else {
+            this.name = '총잡이';
+            this.maxHp = 6;
+            this.maxShield = 5;
+            this.maxEnergy = 170;
+            this.speed = 260;
+            this.fireRate = 0.22;
+            this.skillCooldownMax = 4.5;
+            this.skillDurationMax = 0.24;
+        }
+
+        this.hp = this.maxHp;
+        this.shield = this.maxShield;
+        this.energy = this.maxEnergy;
+
+        this.fireTimer = 0;
+        this.shieldRegenDelay = 0;
+        this.shieldRegenTick = 0;
+        this.energyRegenTick = 0;
+
+        this.skillCooldown = 0;
+        this.skillActiveTimer = 0;
+        this.slashAngle = id === 1 ? 0 : Math.PI;
+        this.critBoostTimer = 0;
+        this.invulnerableTimer = 0;
+        this.rollDir = { x: 1, y: 0 };
+
+        // 궁극기 설정 (기사: 성검 대참격 / 총잡이: 불릿 스톰 / 도적: 발키리 회전 돌진)
+        this.ultCooldownMax = 10.0;
+        this.ultCooldown = 0;
+        this.ultDurationMax = charType === 'gunslinger' ? 1.15 : (charType === 'knight' ? 0.34 : 0.68);
+        this.ultActiveTimer = 0;
+        this.ultHitTickTimer = 0;
+        this.ultDir = { x: 1, y: 0 };
+        this.ultSlashAngle = id === 1 ? 0 : Math.PI;
+        this.ultSpinAngle = 0;
+        this.ultPulseTimer = 0;
+
+        // 에너지 쉴드 스킬 (2초 지속 / 3초 쿨타임)
+        this.shieldSkillCooldownMax = 3.0;
+        this.shieldSkillCooldown = 0;
+        this.shieldSkillDurationMax = 2.0;
+        this.shieldSkillActiveTimer = 0;
+
+        this.walkAnim = 0;
+        this.aimAngle = id === 1 ? 0 : Math.PI;
+        this.lastMoveAngle = id === 1 ? 0 : Math.PI; // 마지막 이동 방향 추적
+        this.facing = id === 1 ? 1 : -1;
+        this.hitFlash = 0;
+
+        this.aiDecisionTimer = 0;
+        this.aiMoveDir = { x: 0, y: 0 };
+    }
+
+    update(dt, enemy) {
+        if (this.hp <= 0) return;
+
+        if (this.fireTimer > 0) this.fireTimer -= dt;
+        if (this.skillCooldown > 0) this.skillCooldown = Math.max(0, this.skillCooldown - dt);
+        if (this.skillActiveTimer > 0) this.skillActiveTimer -= dt;
+        if (this.ultCooldown > 0) this.ultCooldown = Math.max(0, this.ultCooldown - dt);
+        if (this.ultActiveTimer > 0) this.ultActiveTimer -= dt;
+        if (this.ultPulseTimer > 0) this.ultPulseTimer -= dt;
+        if (this.shieldSkillCooldown > 0) this.shieldSkillCooldown = Math.max(0, this.shieldSkillCooldown - dt);
+        if (this.shieldSkillActiveTimer > 0) this.shieldSkillActiveTimer -= dt;
+        if (this.critBoostTimer > 0) this.critBoostTimer -= dt;
+        if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
+        if (this.hitFlash > 0) this.hitFlash -= dt;
+
+        // 방어막 자동 회복
+        if (this.shieldRegenDelay > 0) {
+            this.shieldRegenDelay -= dt;
+        } else if (this.shield < this.maxShield) {
+            this.shieldRegenTick += dt;
+            if (this.shieldRegenTick >= 0.85) {
+                this.shieldRegenTick = 0;
+                this.shield = Math.min(this.maxShield, this.shield + 1);
+            }
+        }
+
+        // 에너지 자동 회복
+        if (this.energy < this.maxEnergy) {
+            this.energyRegenTick += dt;
+            if (this.energyRegenTick >= 0.1) {
+                this.energyRegenTick = 0;
+                this.energy = Math.min(this.maxEnergy, this.energy + 3);
+            }
+        }
+
+        let moveX = 0;
+        let moveY = 0;
+        let wantShoot = false;
+        let wantSkill = false;
+        let wantUlt = false;
+        let wantShield = false;
+
+        if (this.isAI) {
+            const aiCmd = this.computeAI(dt, enemy);
+            moveX = aiCmd.moveX;
+            moveY = aiCmd.moveY;
+            wantShoot = aiCmd.wantShoot;
+            wantSkill = aiCmd.wantSkill;
+            wantUlt = aiCmd.wantUlt;
+            wantShield = aiCmd.wantShield;
+        } else if (this.id === 1) {
+            if (keys['KeyW']) moveY -= 1;
+            if (keys['KeyS']) moveY += 1;
+            if (keys['KeyA']) moveX -= 1;
+            if (keys['KeyD']) moveX += 1;
+
+            if (GAME_STATE.mode === '1P') {
+                if (keys['ArrowUp']) moveY -= 1;
+                if (keys['ArrowDown']) moveY += 1;
+                if (keys['ArrowLeft']) moveX -= 1;
+                if (keys['ArrowRight']) moveX += 1;
+            }
+
+            const usingTouchMove = (touchInput.joyId !== null && (Math.abs(touchInput.joyX) > 0.08 || Math.abs(touchInput.joyY) > 0.08));
+            if (usingTouchMove) {
+                moveX = touchInput.joyX;
+                moveY = touchInput.joyY;
+            }
+
+            // 마우스 없는 완전 자동 조준 (기본 원거리 사격용)
+            if (enemy && enemy.hp > 0) {
+                this.aimAngle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            } else if (moveX !== 0 || moveY !== 0) {
+                this.aimAngle = Math.atan2(moveY, moveX);
+            }
+
+            if (GAME_STATE.mode === '1P') {
+                wantShoot = keys['KeyJ'] || keys['KeyZ'] || keys['KeyF'] || touchInput.fireDown;
+                wantSkill = keys['Space'] || keys['KeyK'] || keys['KeyX'] || touchInput.skillTrigger;
+                wantUlt = keys['KeyQ'] || keys['KeyL'] || keys['KeyC'] || touchInput.ultTrigger;
+                wantShield = keys['KeyE'] || keys['KeyU'] || keys['KeyV'] || touchInput.shieldTrigger;
+            } else {
+                wantShoot = keys['KeyF'] || touchInput.fireDown;
+                wantSkill = keys['KeyG'] || touchInput.skillTrigger;
+                wantUlt = keys['KeyR'] || touchInput.ultTrigger;
+                wantShield = keys['KeyC'] || touchInput.shieldTrigger;
+            }
+
+            touchInput.skillTrigger = false;
+            touchInput.ultTrigger = false;
+            touchInput.shieldTrigger = false;
+        } else if (this.id === 2) {
+            if (keys['ArrowUp']) moveY -= 1;
+            if (keys['ArrowDown']) moveY += 1;
+            if (keys['ArrowLeft']) moveX -= 1;
+            if (keys['ArrowRight']) moveX += 1;
+
+            if (enemy && enemy.hp > 0) {
+                this.aimAngle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            }
+            wantShoot = keys['Enter'] || keys['Slash'];
+            wantSkill = keys['ShiftLeft'] || keys['ShiftRight'];
+            wantUlt = keys['Period'] || keys['ControlRight'];
+            wantShield = keys['KeyM'];
+        }
+
+        // 현재 이동 입력이 있으면 마지막 이동 방향(lastMoveAngle) 갱신
+        if (Math.hypot(moveX, moveY) > 0.08) {
+            this.lastMoveAngle = Math.atan2(moveY, moveX);
+        }
+
+        this.facing = Math.cos(this.aimAngle) >= 0 ? 1 : -1;
+
+        if (wantShield && this.shieldSkillCooldown <= 0 && this.shieldSkillActiveTimer <= 0) {
+            this.activateShieldSkill();
+        }
+
+        if (wantUlt && this.ultCooldown <= 0 && this.ultActiveTimer <= 0) {
+            this.activateUltimate(moveX, moveY, enemy);
+        }
+
+        if (wantSkill && this.skillCooldown <= 0 && this.skillActiveTimer <= 0 && this.ultActiveTimer <= 0) {
+            this.activateSkill(moveX, moveY, enemy);
+        }
+
+        let vx = 0;
+        let vy = 0;
+
+        if (this.ultActiveTimer > 0) {
+            if (this.charType === 'gunslinger') {
+                const len = Math.hypot(moveX, moveY);
+                if (len > 0) {
+                    const clampedLen = Math.min(1, len);
+                    vx = (moveX / len) * clampedLen * (this.speed * 0.92);
+                    vy = (moveY / len) * clampedLen * (this.speed * 0.92);
+                    this.walkAnim += dt * 14 * clampedLen;
+                }
+                this.ultDir = { x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) };
+            } else if (this.charType === 'knight') {
+                // 기사 궁극기 '성검 대참격': 이동 방향으로 전방 돌진 도약
+                const dashSpeed = 480;
+                vx = Math.cos(this.ultSlashAngle) * dashSpeed;
+                vy = Math.sin(this.ultSlashAngle) * dashSpeed;
+                this.walkAnim += dt * 20;
+            } else {
+                // 도적 궁극기: 발키리 회전 돌진
+                const ultSpeed = 540;
+                if (moveX !== 0 || moveY !== 0) {
+                    const mLen = Math.hypot(moveX, moveY);
+                    const steerX = moveX / mLen;
+                    const steerY = moveY / mLen;
+                    this.ultDir.x = this.ultDir.x * 0.88 + steerX * 0.12;
+                    this.ultDir.y = this.ultDir.y * 0.88 + steerY * 0.12;
+                    const dLen = Math.hypot(this.ultDir.x, this.ultDir.y) || 1;
+                    this.ultDir.x /= dLen;
+                    this.ultDir.y /= dLen;
+                }
+                vx = this.ultDir.x * ultSpeed;
+                vy = this.ultDir.y * ultSpeed;
+                this.ultSpinAngle += dt * 26;
+                this.walkAnim += dt * 22;
+
+                if (Math.random() < 0.75) {
+                    spawnParticles(this.x, this.y, Math.random() < 0.5 ? '#fde047' : '#38bdf8', 2, 95);
+                }
+            }
+        } else if ((this.charType === 'rogue' || this.charType === 'gunslinger') && this.skillActiveTimer > 0) {
+            vx = this.rollDir.x * 540;
+            vy = this.rollDir.y * 540;
+            this.walkAnim += dt * 25;
+            if (Math.random() < 0.6) {
+                spawnParticles(this.x, this.y, this.charType === 'gunslinger' ? '#fbbf24' : '#fda4af', 1, 40);
+            }
+        } else if (this.charType === 'knight' && this.skillActiveTimer > 0) {
+            // 기사 거대 참격 시전 중 이동 방향으로 살짝 전진 스텝
+            vx = Math.cos(this.slashAngle) * 240;
+            vy = Math.sin(this.slashAngle) * 240;
+            this.walkAnim += dt * 16;
+        } else {
+            const len = Math.hypot(moveX, moveY);
+            if (len > 0) {
+                const clampedLen = Math.min(1, len);
+                vx = (moveX / len) * clampedLen * this.speed;
+                vy = (moveY / len) * clampedLen * this.speed;
+                this.walkAnim += dt * 12 * clampedLen;
+            } else {
+                this.walkAnim = 0;
+            }
+        }
+
+        this.moveWithCollision(vx * dt, vy * dt);
+
+        if (this.ultActiveTimer > 0) {
+            if (this.charType === 'gunslinger') {
+                this.processGunslingerBulletStorm(dt);
+            } else if (this.charType === 'rogue') {
+                this.processUltimateWhirlwind(dt, enemy);
+            }
+        }
+
+        if (this.shieldSkillActiveTimer > 0) {
+            this.processShieldBarrier();
+        }
+
+        const isDashing = ((this.charType === 'rogue' || this.charType === 'gunslinger') && this.skillActiveTimer > 0);
+        const isUltActive = (this.ultActiveTimer > 0);
+        if (wantShoot && !isDashing && !isUltActive && this.fireTimer <= 0) {
+            this.shoot();
+        }
+    }
+
+    moveWithCollision(dx, dy) {
+        const minX = ARENA.wallThickness + this.radius;
+        const maxX = ARENA.width - ARENA.wallThickness - this.radius;
+        const minY = ARENA.wallThickness + this.radius;
+        const maxY = ARENA.height - ARENA.wallThickness - this.radius;
+
+        this.x = clamp(this.x + dx, minX, maxX);
+        for (const c of crates) {
+            if (c.hp > 0 && this.circleRectCollide(this.x, this.y, this.radius, c)) {
+                if (this.ultActiveTimer > 0 || (this.charType === 'knight' && this.skillActiveTimer > 0)) {
+                    damageCrate(c, 5);
+                } else {
+                    if (dx > 0) this.x = c.x - this.radius;
+                    else if (dx < 0) this.x = c.x + c.w + this.radius;
+                }
+            }
+        }
+
+        this.y = clamp(this.y + dy, minY, maxY);
+        for (const c of crates) {
+            if (c.hp > 0 && this.circleRectCollide(this.x, this.y, this.radius, c)) {
+                if (this.ultActiveTimer > 0 || (this.charType === 'knight' && this.skillActiveTimer > 0)) {
+                    damageCrate(c, 5);
+                } else {
+                    if (dy > 0) this.y = c.y - this.radius;
+                    else if (dy < 0) this.y = c.y + c.h + this.radius;
+                }
+            }
+        }
+    }
+
+    circleRectCollide(cx, cy, cr, rect) {
+        const closestX = clamp(cx, rect.x, rect.x + rect.w);
+        const closestY = clamp(cy, rect.y, rect.y + rect.h);
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return (dx * dx + dy * dy) < (cr * cr);
+    }
+
+    // 기사 고유 스킬: 오직 이동 방향으로 거대한 칼 휘두르기 + 강한 밀쳐내기
+    executeKnightGiantSlash(slashDirAngle, enemy) {
+        const slashRadius = 115;
+        const slashArc = Math.PI * 0.9; // 162도 넓은 부채꼴 참격
+
+        sfx.skillGiantSlash();
+        addScreenShake(6, 0.16);
+        spawnFloatingText(this.x, this.y - 30, '🗡️ 거대 참격!', '#60a5fa', 15);
+
+        slashEffects.push({
+            x: this.x,
+            y: this.y,
+            angle: slashDirAngle,
+            radius: slashRadius,
+            arc: slashArc,
+            life: 0.24,
+            maxLife: 0.24,
+            color: '#38bdf8',
+            isUlt: false
+        });
+
+        for (let i = 0; i < 14; i++) {
+            const a = slashDirAngle + (Math.random() - 0.5) * slashArc;
+            const r = 45 + Math.random() * (slashRadius - 35);
+            spawnParticles(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, i % 2 === 0 ? '#fde047' : '#38bdf8', 1, 95);
+        }
+
+        // 범위 내 적 탄환 베어 없애기
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            if (b.ownerId !== this.id) {
+                const d = dist(this.x, this.y, b.x, b.y);
+                const ang = Math.atan2(b.y - this.y, b.x - this.x);
+                if (d <= slashRadius + b.radius && Math.abs(normalizeAngle(ang - slashDirAngle)) <= slashArc * 0.65) {
+                    sfx.hitShield();
+                    spawnParticles(b.x, b.y, '#7dd3fc', 5, 110);
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        // 범위 내 나무 상자 파괴
+        for (const c of crates) {
+            if (c.hp > 0) {
+                const cx = c.x + c.w / 2;
+                const cy = c.y + c.h / 2;
+                const d = dist(this.x, this.y, cx, cy);
+                const ang = Math.atan2(cy - this.y, cx - this.x);
+                if (d <= slashRadius + 24 && Math.abs(normalizeAngle(ang - slashDirAngle)) <= slashArc * 0.65) {
+                    damageCrate(c, 5);
+                }
+            }
+        }
+
+        // 적 타격 + 강한 밀쳐내기
+        if (enemy && enemy.hp > 0) {
+            const d = dist(this.x, this.y, enemy.x, enemy.y);
+            const angToEnemy = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            if (d <= slashRadius + enemy.radius && Math.abs(normalizeAngle(angToEnemy - slashDirAngle)) <= slashArc * 0.65) {
+                enemy.takeDamage(2, true);
+                this.reduceUltCooldown(1.0);
+
+                const knockbackDist = 115;
+                const steps = 6;
+                for (let s = 0; s < steps; s++) {
+                    enemy.moveWithCollision(
+                        Math.cos(slashDirAngle) * (knockbackDist / steps),
+                        Math.sin(slashDirAngle) * (knockbackDist / steps)
+                    );
+                }
+                spawnFloatingText(enemy.x, enemy.y - 34, '밀쳐내기!', '#fde047', 14);
+                spawnParticles(enemy.x, enemy.y, '#facc15', 14, 175);
+            }
+        }
+    }
+
+    // 기사 전용 궁극기: 오직 이동 방향으로 초대형 황금 성검 광역 참격 + 초강력 넉백
+    executeKnightSacredUltimate(ultDirAngle, enemy) {
+        const ultRadius = 175;
+        const ultArc = Math.PI * 1.15; // 207도 광범위 대참격
+
+        this.invulnerableTimer = Math.max(this.invulnerableTimer, 0.42);
+        sfx.ultSacredSlash();
+        addScreenShake(11, 0.32);
+        spawnFloatingText(this.x, this.y - 36, '⚔️ 성검 대참격!', '#fde047', 18);
+
+        slashEffects.push({
+            x: this.x,
+            y: this.y,
+            angle: ultDirAngle,
+            radius: ultRadius,
+            arc: ultArc,
+            life: 0.36,
+            maxLife: 0.36,
+            color: '#facc15',
+            isUlt: true
+        });
+
+        for (let i = 0; i < 28; i++) {
+            const a = ultDirAngle + (Math.random() - 0.5) * ultArc;
+            const r = 40 + Math.random() * (ultRadius - 30);
+            spawnParticles(
+                this.x + Math.cos(a) * r,
+                this.y + Math.sin(a) * r,
+                i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#fde047' : '#38bdf8'),
+                1, 140
+            );
+        }
+
+        // 범위 내 모든 적 탄환 소멸
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            if (b.ownerId !== this.id) {
+                const d = dist(this.x, this.y, b.x, b.y);
+                const ang = Math.atan2(b.y - this.y, b.x - this.x);
+                if (d <= ultRadius + b.radius && Math.abs(normalizeAngle(ang - ultDirAngle)) <= ultArc * 0.65) {
+                    spawnParticles(b.x, b.y, '#fde047', 6, 130);
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        // 범위 내 나무 상자 즉시 파괴
+        for (const c of crates) {
+            if (c.hp > 0) {
+                const cx = c.x + c.w / 2;
+                const cy = c.y + c.h / 2;
+                const d = dist(this.x, this.y, cx, cy);
+                const ang = Math.atan2(cy - this.y, cx - this.x);
+                if (d <= ultRadius + 30 && Math.abs(normalizeAngle(ang - ultDirAngle)) <= ultArc * 0.65) {
+                    damageCrate(c, 10);
+                }
+            }
+        }
+
+        // 적 타격 (3 데미지 + 에너지 쉴드 즉시 파괴 + 185px 초강력 넉백)
+        if (enemy && enemy.hp > 0) {
+            const d = dist(this.x, this.y, enemy.x, enemy.y);
+            const angToEnemy = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            if (d <= ultRadius + enemy.radius && Math.abs(normalizeAngle(angToEnemy - ultDirAngle)) <= ultArc * 0.65) {
+                if (enemy.shieldSkillActiveTimer > 0) {
+                    enemy.shieldSkillActiveTimer = 0;
+                    spawnFloatingText(enemy.x, enemy.y - 32, '💥 쉴드 분쇄!', '#fbbf24', 15);
+                }
+                enemy.takeDamage(3, true);
+
+                const knockbackDist = 185;
+                const steps = 8;
+                for (let s = 0; s < steps; s++) {
+                    enemy.moveWithCollision(
+                        Math.cos(ultDirAngle) * (knockbackDist / steps),
+                        Math.sin(ultDirAngle) * (knockbackDist / steps)
+                    );
+                }
+                spawnFloatingText(enemy.x, enemy.y - 38, '초강력 넉백!!', '#fef08a', 16);
+                spawnParticles(enemy.x, enemy.y, '#fde047', 22, 210);
+            }
+        }
+    }
+
+    activateSkill(moveX, moveY, enemy) {
+        this.skillCooldown = this.skillCooldownMax;
+        this.skillActiveTimer = this.skillDurationMax;
+
+        if (this.charType === 'knight') {
+            // 오직 이동 방향(현재 입력 방향 또는 마지막 이동 방향)으로만 거대 참격 발동
+            const moveLen = Math.hypot(moveX, moveY);
+            const dirAngle = moveLen > 0.08 ? Math.atan2(moveY, moveX) : this.lastMoveAngle;
+            this.slashAngle = dirAngle;
+            this.facing = Math.cos(dirAngle) >= 0 ? 1 : -1;
+            this.executeKnightGiantSlash(dirAngle, enemy);
+        } else if (this.charType === 'gunslinger') {
+            sfx.skillRogue();
+            this.invulnerableTimer = 0.25;
+            this.energy = Math.min(this.maxEnergy, this.energy + 75);
+            this.fireTimer = 0;
+            const len = Math.hypot(moveX, moveY);
+            this.rollDir = len > 0 ? { x: moveX / len, y: moveY / len } : { x: Math.cos(this.lastMoveAngle), y: Math.sin(this.lastMoveAngle) };
+            spawnFloatingText(this.x, this.y - 28, '퀵스텝 장전!', '#fbbf24', 14);
+            spawnParticles(this.x, this.y, '#f59e0b', 10, 120);
+        } else {
+            sfx.skillRogue();
+            this.invulnerableTimer = 0.34;
+            this.critBoostTimer = 1.6;
+            const len = Math.hypot(moveX, moveY);
+            this.rollDir = len > 0 ? { x: moveX / len, y: moveY / len } : { x: Math.cos(this.lastMoveAngle), y: Math.sin(this.lastMoveAngle) };
+            spawnFloatingText(this.x, this.y - 28, '구르기!', '#fb7185', 14);
+        }
+    }
+
+    activateUltimate(moveX, moveY, enemy) {
+        this.ultCooldown = this.ultCooldownMax;
+        this.ultActiveTimer = this.ultDurationMax;
+        this.ultHitTickTimer = 0;
+
+        if (this.charType === 'knight') {
+            // 기사 궁극기: 오직 이동 방향(현재 입력 방향 또는 마지막 이동 방향)으로 성검 대참격 발동
+            const moveLen = Math.hypot(moveX, moveY);
+            const ultDirAngle = moveLen > 0.08 ? Math.atan2(moveY, moveX) : this.lastMoveAngle;
+            this.ultSlashAngle = ultDirAngle;
+            this.slashAngle = ultDirAngle;
+            this.facing = Math.cos(ultDirAngle) >= 0 ? 1 : -1;
+            this.executeKnightSacredUltimate(ultDirAngle, enemy);
+            return;
+        }
+
+        if (this.charType === 'gunslinger') {
+            if (enemy && enemy.hp > 0) {
+                this.aimAngle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+            }
+            this.ultDir = { x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) };
+            sfx.ultValkyrie();
+            addScreenShake(7, 0.25);
+            spawnFloatingText(this.x, this.y - 34, '💥 불릿 스톰 난사!', '#fbbf24', 16);
+            spawnParticles(this.x, this.y, '#f59e0b', 18, 170);
+            return;
+        }
+
+        // 도적 궁극기: 발키리 회전 돌진
+        this.invulnerableTimer = Math.max(this.invulnerableTimer, 0.45);
+        const len = Math.hypot(moveX, moveY);
+        if (len > 0.1) {
+            this.ultDir = { x: moveX / len, y: moveY / len };
+        } else {
+            this.ultDir = { x: Math.cos(this.lastMoveAngle), y: Math.sin(this.lastMoveAngle) };
+        }
+
+        sfx.ultValkyrie();
+        addScreenShake(6, 0.22);
+        spawnFloatingText(this.x, this.y - 34, '🌪️ 발키리 회전 돌진!', '#fde047', 16);
+        spawnParticles(this.x, this.y, '#fde047', 18, 180);
+    }
+
+    processGunslinger
