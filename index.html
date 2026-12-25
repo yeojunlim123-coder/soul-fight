@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>SOUL DUEL - 픽셀 아레나</title>
+<title>SOUL DUEL - Pixel Fighter Arena</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@
  </div>
  <section id="menu-overlay" class="overlay">
   <div class="w-full max-w-4xl">
-   <div class="text-center mb-4"><div class="inline-block rounded-full border border-amber-400/50 bg-amber-500/10 px-3 py-1 text-[10px] text-amber-300 mb-2">WIDE PIXEL DUNGEON ARENA</div><h1 class="pixel text-2xl sm:text-4xl text-amber-300">SOUL DUEL</h1><p class="text-slate-400 text-xs mt-3">픽셀 아레나에서 펼쳐지는 1:1 대전</p></div>
+   <div class="text-center mb-4"><div class="inline-block rounded-full border border-amber-400/50 bg-amber-500/10 px-3 py-1 text-[10px] text-amber-300 mb-2">PIXEL FIGHTER ARENA</div><h1 class="pixel text-2xl sm:text-4xl text-amber-300">SOUL DUEL</h1><p class="text-slate-400 text-xs mt-3">개성 있는 전사들이 맞붙는 픽셀 아레나</p></div>
    <div class="grid sm:grid-cols-2 gap-3">
     <div class="panel">
      <h3 class="text-amber-300 font-bold text-sm mb-3">⚔️ 게임 모드</h3>
@@ -105,10 +105,52 @@ function startGame(){state.screen='play';state.last=0;resetArena();$('menu-overl
 function endRound(winner){if(state.screen!=='play')return;state.screen='over';if(winner?.id===1)state.score1++;else state.score2++;$('winner-text').textContent=(winner?.id===1?'1P':'2P')+' 승리!';$('score-p1').textContent=state.score1;$('score-p2').textContent=state.score2;$('gameover-overlay').classList.remove('hidden');$('mobile-controls').classList.add('hidden')}
 function shouldShowTouch(){return state.touchMode==='on'||(state.touchMode==='auto'&&(('ontouchstart'in window)||innerWidth<900))}
 function updateTouchUI(){$('mobile-controls').classList.toggle('hidden',!shouldShowTouch()||state.screen!=='play');$('touch-toggle-text').textContent='터치 '+(state.touchMode==='auto'?'AUTO':state.touchMode==='on'?'ON':'OFF')}
+function px(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function drawFighter(p){
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.facing);
+ ctx.globalAlpha=p.invul>0&&Math.floor(performance.now()/70)%2===0?.48:1;
+ // grounded shadow and team-colored foot glow
+ ctx.fillStyle='#02061799';ctx.beginPath();ctx.ellipse(0,23,23,8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=p.id===1?'#2563eb44':'#e11d4844';ctx.beginPath();ctx.ellipse(0,21,21,6,0,0,Math.PI*2);ctx.fill();
+ // Sprite is deliberately built on a chunky pixel grid.
+ if(p.type==='knight'){
+  // cape, greaves, armored torso
+  px(-17,-12,12,31,'#7f1d1d');px(-18,8,14,12,'#991b1b');px(-11,12,8,10,'#334155');px(4,12,9,10,'#334155');
+  px(-13,-10,27,25,'#64748b');px(-10,-13,22,28,'#cbd5e1');px(-8,-8,18,18,'#94a3b8');
+  px(-7,-4,15,7,'#475569');px(0,-4,5,7,'#f8fafc');px(-2,4,8,5,'#fbbf24');
+  // helmet with visor facing right
+  px(-10,-29,21,19,'#94a3b8');px(-7,-33,15,7,'#e2e8f0');px(4,-24,9,8,'#475569');px(7,-22,6,3,'#0f172a');px(-3,-27,4,4,'#f8fafc');
+  // sword and hilt
+  px(14,-6,23,5,'#e2e8f0');px(34,-8,5,9,'#f8fafc');px(12,-10,5,14,'#fbbf24');px(9,-7,9,5,'#78350f');
+  px(-15,0,7,15,'#475569');px(-18,-2,8,8,'#fbbf24');
+ }else if(p.type==='rogue'){
+  // flowing hood and dark leather armor
+  px(-20,-8,13,28,'#312e81');px(-18,7,11,14,'#4c1d95');px(-12,-13,25,31,'#1e1b4b');px(-9,-9,18,25,'#4338ca');
+  px(-7,-3,15,7,'#a78bfa');px(2,-4,9,5,'#fda4af');px(5,-4,4,4,'#f8fafc');
+  px(-12,-30,24,22,'#312e81');px(-8,-34,18,9,'#4c1d95');px(3,-25,13,9,'#1e1b4b');px(7,-22,8,3,'#fda4af');
+  // twin daggers
+  px(13,-14,19,4,'#e2e8f0');px(29,-17,5,10,'#c4b5fd');px(11,-16,5,8,'#a78bfa');
+  px(7,10,20,4,'#e2e8f0');px(24,7,5,10,'#c4b5fd');px(6,8,5,8,'#a78bfa');
+  px(-14,12,8,9,'#0f172a');px(3,12,8,9,'#0f172a');
+ }else{
+  // gunslinger coat, belt and boots
+  px(-18,-10,14,32,'#78350f');px(-15,6,12,16,'#92400e');px(-11,-12,27,29,'#92400e');px(-8,-9,20,25,'#b45309');
+  px(-8,-2,20,5,'#fbbf24');px(-2,-4,7,9,'#fef3c7');px(-13,12,10,10,'#451a03');px(3,12,10,10,'#451a03');
+  // face and wide-brim hat
+  px(-10,-27,21,18,'#f1c27d');px(-8,-23,18,5,'#7c2d12');px(4,-23,7,5,'#0f172a');
+  px(-18,-31,35,6,'#78350f');px(-10,-40,23,11,'#a16207');px(-5,-43,13,5,'#fbbf24');px(-2,-32,8,3,'#fbbf24');
+  // revolver and holster
+  px(14,-5,20,6,'#64748b');px(29,-8,7,11,'#cbd5e1');px(18,1,7,9,'#78350f');px(-17,1,8,13,'#451a03');
+ }
+ // rim light, guard effect, and team marker
+ px(-3,20,7,3,p.id===1?'#93c5fd':'#fda4af');
+ if(p.guard>0){ctx.strokeStyle='#67e8f9';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#67e8f922';ctx.fill()}
+ ctx.restore();
+}
 function draw(){ctx.clearRect(0,0,W,H);const grd=ctx.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#182238');grd.addColorStop(1,'#0b1220');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);ctx.strokeStyle='#26354c';ctx.lineWidth=1;for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.fillStyle='#64748b';ctx.fillRect(0,0,W,WALL);ctx.fillRect(0,H-WALL,W,WALL);ctx.fillRect(0,0,WALL,H);ctx.fillRect(W-WALL,0,WALL,H);
  for(const c of crates){if(c.hp<=0)continue;ctx.fillStyle='#713f12';ctx.fillRect(c.x,c.y,c.w,c.h);ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.strokeRect(c.x,c.y,c.w,c.h);ctx.beginPath();ctx.moveTo(c.x+8,c.y+8);ctx.lineTo(c.x+c.w-8,c.y+c.h-8);ctx.moveTo(c.x+c.w-8,c.y+8);ctx.lineTo(c.x+8,c.y+c.h-8);ctx.stroke()}
  for(const b of bullets){ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
- for(const p of players){if(!p)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.facing);ctx.globalAlpha=p.invul>0&&Math.floor(performance.now()/70)%2===0?.45:1;ctx.fillStyle=p.id===1?'#2563eb':'#be123c';ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=p.id===1?'#93c5fd':'#fda4af';ctx.stroke();ctx.fillStyle='#f8fafc';ctx.fillRect(3,-7,7,5);ctx.fillRect(3,3,7,5);ctx.fillStyle='#0f172a';ctx.fillRect(7,-6,3,3);ctx.fillRect(7,4,3,3);ctx.fillStyle=p.type==='knight'?'#cbd5e1':p.type==='rogue'?'#fda4af':'#fbbf24';ctx.fillRect(-8,-22,16,5);if(p.guard>0){ctx.strokeStyle='#67e8f9';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+ for(const p of players){if(p)drawFighter(p)}
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;
  for(const t of texts){ctx.globalAlpha=clamp(t.life/t.max,0,1);ctx.font='bold 18px Noto Sans KR';ctx.textAlign='center';ctx.fillStyle=t.color;ctx.fillText(t.text,t.x,t.y)}ctx.globalAlpha=1;
  drawHud(players[0],players[1]);}
