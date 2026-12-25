@@ -57,6 +57,7 @@
      <p id="char-desc-note" class="text-center text-[11px] text-cyan-300 mt-4">기사는 강력한 방어와 전방 참격에 특화되어 있습니다.</p>
     </div>
    </div>
+   <div class="panel mt-3"><h3 class="text-amber-300 font-bold text-sm mb-3">🗺️ 전장 선택</h3><div class="grid grid-cols-2 gap-3"><button data-map="sanctum" class="map-card rounded-xl border-2 border-violet-400 bg-violet-950/60 p-3 text-left"><div class="h-12 rounded-lg mb-2 flex items-center justify-center text-2xl" style="background:radial-gradient(circle,#8b5cf6 0%,#273047 38%,#111827 75%)">✧</div><b class="text-violet-200 text-xs">SOUL SANCTUM</b><p class="text-[10px] text-slate-300 mt-1">영혼의 성소 · 신비로운 룬 아레나</p></button><button data-map="ruins" class="map-card rounded-xl border-2 border-slate-600 bg-slate-800 p-3 text-left"><div class="h-12 rounded-lg mb-2 flex items-center justify-center text-2xl" style="background:linear-gradient(135deg,#713f12,#292524 55%,#14532d)">♜</div><b class="text-amber-200 text-xs">ASHEN RUINS</b><p class="text-[10px] text-slate-300 mt-1">잿빛 폐허 · 무너진 고대 신전</p></button></div><p id="map-desc" class="text-center text-[11px] text-cyan-300 mt-3">보라색 영혼 문양이 빛나는 성소 전장입니다.</p></div>
    <div class="text-center mt-4"><button id="start-btn" class="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-8 py-3 font-black text-slate-950 shadow-lg">▶ 아레나 입장하기</button></div>
   </div>
  </section>
@@ -69,7 +70,7 @@
 const $ = id => document.getElementById(id);
 const canvas=$('gameCanvas'), ctx=canvas.getContext('2d');
 const W=1280,H=600,WALL=34;
-const state={screen:'menu',mode:'1P',difficulty:'normal',char:'knight',round:1,score1:0,score2:0,last:0,raf:0,muted:false,touchMode:'auto'};
+const state={screen:'menu',mode:'1P',difficulty:'normal',char:'knight',map:'sanctum',round:1,score1:0,score2:0,last:0,raf:0,muted:false,touchMode:'auto'};
 const keys=Object.create(null), players=[],bullets=[],crates=[],particles=[],texts=[],slashEffects=[];
 const touch={x:0,y:0,fire:false,skill:false,ult:false,shield:false,active:false,pointer:null};
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -148,6 +149,17 @@ function drawFighter(p){
  ctx.restore();
 }
 function drawMap(){
+ if(state.map==='ruins'){
+  // ASHEN RUINS: a broken temple courtyard with moss, cracked flagstones and old pillars.
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#29251f');bg.addColorStop(.55,'#171d1b');bg.addColorStop(1,'#0b1412');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(let y=42;y<H-34;y+=48){for(let x=42;x<W-34;x+=64){const v=((x/64|0)*3+(y/48|0)*5)%4;ctx.fillStyle=['#34352d','#292f2a','#3a342b','#26332c'][v];ctx.fillRect(x,y,62,46);ctx.strokeStyle='#51483a';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,61,45);if(v===1){ctx.strokeStyle='#171d1b';ctx.beginPath();ctx.moveTo(x+12,y+8);ctx.lineTo(x+28,y+23);ctx.lineTo(x+22,y+39);ctx.stroke()}}}
+  // Weathered central stone seal.
+  ctx.save();ctx.translate(W/2,H/2);ctx.strokeStyle='#a3a38a';ctx.globalAlpha=.35;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,105,0,Math.PI*2);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,78,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-55,-55);ctx.lineTo(55,55);ctx.moveTo(55,-55);ctx.lineTo(-55,55);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
+  // Moss patches and broken pillars.
+  for(const [x,y] of [[190,130],[1090,115],[180,465],[1090,455],[640,105],[640,495]]){ctx.fillStyle='#365344';ctx.globalAlpha=.55;ctx.beginPath();ctx.ellipse(x,y,34,14,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#57534e';ctx.fillRect(x-15,y-14,30,28);ctx.fillStyle='#78716c';ctx.fillRect(x-19,y-18,38,7);ctx.strokeStyle='#292524';ctx.lineWidth=2;ctx.strokeRect(x-15,y-14,30,28)}
+  // Ancient perimeter walls.
+  ctx.fillStyle='#57534e';ctx.fillRect(0,0,W,WALL);ctx.fillRect(0,H-WALL,W,WALL);ctx.fillRect(0,0,WALL,H);ctx.fillRect(W-WALL,0,WALL,H);ctx.strokeStyle='#a8a29e';ctx.lineWidth=3;ctx.strokeRect(WALL+3,WALL+3,W-2*(WALL+3),H-2*(WALL+3));ctx.strokeStyle='#292524';ctx.lineWidth=2;for(let x=50;x<W;x+=90){ctx.beginPath();ctx.moveTo(x,2);ctx.lineTo(x,32);ctx.moveTo(x,H-32);ctx.lineTo(x,H-2);ctx.stroke()}ctx.globalAlpha=1;return;
+ }
  // SOUL SANCTUM: an ancient arena built around a glowing soul seal.
  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#20243a');bg.addColorStop(.52,'#111a2b');bg.addColorStop(1,'#080f1c');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  // Large stone floor tiles.
@@ -178,6 +190,7 @@ function loop(now){state.raf=0;if(state.screen!=='play')return;const dt=state.la
 function setMode(mode){state.mode=mode;$('mode-1p').className='mode-btn rounded-lg border-2 p-2 text-xs font-bold '+(mode==='1P'?'border-blue-400 bg-blue-600':'border-slate-600 bg-slate-800 text-slate-300');$('mode-2p').className='mode-btn rounded-lg border-2 p-2 text-xs font-bold '+(mode==='2P'?'border-blue-400 bg-blue-600':'border-slate-600 bg-slate-800 text-slate-300');$('difficulty-section').classList.toggle('hidden',mode==='2P')}
 function chooseChar(type){state.char=type;document.querySelectorAll('.char-card').forEach(el=>{const active=el.dataset.char===type;el.classList.toggle('border-blue-400',active);el.classList.toggle('border-slate-600',!active);el.classList.toggle('bg-blue-950',active);el.classList.toggle('bg-slate-800',!active)});$('char-desc-note').textContent=type==='knight'?'기사: 높은 체력과 넓은 전방 참격':type==='rogue'?'도적: 빠른 이동과 회피형 돌진':'총잡이: 원거리 난사와 빠른 재장전'}
 $('mode-1p').addEventListener('click',()=>setMode('1P'));$('mode-2p').addEventListener('click',()=>setMode('2P'));document.querySelectorAll('[data-diff]').forEach(el=>el.addEventListener('click',()=>{state.difficulty=el.dataset.diff;document.querySelectorAll('.diff-btn').forEach(x=>x.className='diff-btn rounded-lg p-2 text-xs '+(x===el?'bg-emerald-600':'bg-slate-800'))}));document.querySelectorAll('[data-char]').forEach(el=>el.addEventListener('click',()=>chooseChar(el.dataset.char)));
+document.querySelectorAll('[data-map]').forEach(el=>el.addEventListener('click',()=>{state.map=el.dataset.map;document.querySelectorAll('.map-card').forEach(card=>{const active=card.dataset.map===state.map;card.classList.toggle('border-violet-400',active&&state.map==='sanctum');card.classList.toggle('border-amber-400',active&&state.map==='ruins');card.classList.toggle('border-slate-600',!active);card.classList.toggle('bg-slate-800',!active);card.classList.toggle('bg-violet-950/60',active&&state.map==='sanctum');card.classList.toggle('bg-amber-950/60',active&&state.map==='ruins')});$('map-desc').textContent=state.map==='sanctum'?'보라색 영혼 문양이 빛나는 성소 전장입니다.':'무너진 기둥과 이끼 낀 바닥이 있는 폐허 전장입니다.'}));
 $('start-btn').addEventListener('click',startGame);$('home-btn').addEventListener('click',()=>{state.screen='menu';cancelAnimationFrame(state.raf);state.raf=0;$('menu-overlay').classList.remove('hidden');$('gameover-overlay').classList.add('hidden');$('home-btn').classList.add('hidden');$('mobile-controls').classList.add('hidden')});
 $('next-round-btn').addEventListener('click',()=>{state.round++;startGame()});$('reset-match-btn').addEventListener('click',()=>{state.round=1;state.score1=0;state.score2=0;$('score-p1').textContent='0';$('score-p2').textContent='0';startGame()});
 $('mute-btn').addEventListener('click',()=>{state.muted=!state.muted;$('mute-btn').textContent=state.muted?'🔇 효과음 OFF':'🔊 효과음 ON'});
